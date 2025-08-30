@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Quadro de Tarefas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #d0f0c0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* Formulário de nova tarefa */
+        .nova-tarefa {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+            margin-bottom: 20px;
+        }
+
+        .nova-tarefa h2 {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            background-color: #4CAF50;
+            color: #fff;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        /* Filtro de status */
+        .filtro-status {
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            width: 200px;
+        }
+
+        .filtro-status select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-top: 5px;
+        }
+
+        /* Container de quadros */
+        .container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .quadro {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            width: 350px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .quadro h2 {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        .tarefa {
+            background: #f5f5f5;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .tarefa strong {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .tarefa form {
+            margin-top: 8px;
+        }
+
+        .logout {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 10px 15px;
+            background-color: #f44336;
+            color: #fff;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .logout:hover {
+            background-color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+
+        <h1>Quadro de Tarefas - Bem-vindo, {{ usuario.nome }}</h1>
+
+        <div class="nova-tarefa">
+            <h2>Criar Nova Tarefa</h2>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="nova_tarefa" value="1">
+                <label>Título:</label>
+                <input type="text" name="titulo" required>
+
+                <label>Descrição:</label>
+                <input type="text" name="descricao" required>
+
+                <label>Status:</label>
+                <select name="status_id">
+                    <option value="">--</option>
+                    {% for s in status_list %}
+                        <option value="{{ s.id }}">{{ s.descricao }}</option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Criar Tarefa</button>
+            </form>
+        </div>
+
+        <div class="filtro-status">
+            <form method="get">
+                <label>Filtrar por status:</label>
+                <select name="status" onchange="this.form.submit()">
+                    <option value="">Todos</option>
+                    {% for s in status_list %}
+                        <option value="{{ s.id }}" {% if status_filtro_id == s.id %}selected{% endif %}>{{ s.descricao }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+        <div class="container">
+            <div class="quadro">
+                <h2>Minhas Tarefas</h2>
+                {% for tarefa in minhas_tarefas %}
+                    <div class="tarefa">
+                        <strong>{{ tarefa.titulo }}</strong>
+                        <div>{{ tarefa.descricao }}</div>
+                        <div>Status: {{ tarefa.status.descricao }}</div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="tarefa_id" value="{{ tarefa.id }}">
+                            <label>Alterar status:</label>
+                            <select name="status_id">
+                                <option value="">--</option>
+                                {% for s in status_list %}
+                                    <option value="{{ s.id }}">{{ s.descricao }}</option>
+                                {% endfor %}
+                            </select>
+
+                            <label>Atribuir a outro usuário:</label>
+                            <select name="usuario_id">
+                                <option value="">--</option>
+                                {% for u in usuarios %}
+                                    <option value="{{ u.id }}">{{ u.nome }}</option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit">Atualizar</button>
+                        </form>
+
+                        <form method="post" style="margin-top: 5px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="tarefa_id" value="{{ tarefa.id }}">
+                            <input type="hidden" name="excluir_tarefa" value="1">
+                            <button type="submit" style="background-color:#f44336;">Excluir</button>
+                        </form>
+
+                    </div>
+                {% empty %}
+                    <p>Sem tarefas</p>
+                {% endfor %}
+            </div>
+
+            <div class="quadro">
+                <h2>Outras Tarefas</h2>
+                {% for tarefa in outras_tarefas %}
+                    <div class="tarefa">
+                        <strong>{{ tarefa.titulo }}</strong>
+                        <div>{{ tarefa.descricao }}</div>
+                        <div>Status: {{ tarefa.status.descricao }}</div>
+                        <div>Responsável: {% if tarefa.usuario_task %}{{ tarefa.usuario_task.nome }}{% else %}Nenhum{% endif %}</div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="tarefa_id" value="{{ tarefa.id }}">
+                            <label>Alterar status:</label>
+                            <select name="status_id">
+                                <option value="">--</option>
+                                {% for s in status_list %}
+                                    <option value="{{ s.id }}">{{ s.descricao }}</option>
+                                {% endfor %}
+                            </select>
+
+                            <label>Atribuir a outro usuário:</label>
+                            <select name="usuario_id">
+                                <option value="">--</option>
+                                {% for u in usuarios %}
+                                    <option value="{{ u.id }}">{{ u.nome }}</option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit">Atualizar</button>
+                        </form>
+
+                        <form method="post" style="margin-top: 5px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="tarefa_id" value="{{ tarefa.id }}">
+                            <input type="hidden" name="excluir_tarefa" value="1">
+                            <button type="submit" style="background-color:#f44336;">Excluir</button>
+                        </form>
+
+                    </div>
+                {% empty %}
+                    <p>Sem tarefas</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <a href="{% url 'logout' %}" class="logout">Sair</a>
+
+    </div>
+</body>
+</html>
